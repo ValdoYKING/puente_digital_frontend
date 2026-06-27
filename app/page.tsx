@@ -1,84 +1,38 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { useState, useEffect } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useRouter } from "next/navigation";
-
-type Paso = "bienvenida" | "formulario";
-
-type RedSocial = {
-  nombre: string;
-  icono: string;
-  placeholder: string;
-};
-
-const redesDisponibles: RedSocial[] = [
-  { nombre: "instagram", icono: "📸", placeholder: "@tu_usuario" },
-  { nombre: "facebook", icono: "👤", placeholder: "tu.perfil" },
-  { nombre: "twitter", icono: "🐦", placeholder: "@tu_usuario" },
-  { nombre: "tiktok", icono: "🎵", placeholder: "@tu_usuario" },
-  { nombre: "whatsapp", icono: "📱", placeholder: "+52 123 456 7890" },
-  { nombre: "telegram", icono: "✈️", placeholder: "@tu_usuario" },
-  { nombre: "linkedin", icono: "💼", placeholder: "tu-perfil" },
-  { nombre: "youtube", icono: "▶️", placeholder: "@tu_canal" },
-  { nombre: "github", icono: "💻", placeholder: "tu_usuario" },
-  { nombre: "discord", icono: "🎮", placeholder: "usuario#0000" },
-  { nombre: "snapchat", icono: "👻", placeholder: "tu_usuario" },
-  { nombre: "spotify", icono: "🎧", placeholder: "tu_usuario" },
-];
+import { createClient } from "@/lib/supabase/client";
+import type { User } from "@supabase/supabase-js";
 
 export default function Home() {
-    const [paso, setPaso] = useState<Paso>("bienvenida");
-  const [cargando, setCargando] = useState(false);
   const router = useRouter();
+  const [user, setUser] = useState<User | null>(null);
+  const [cargandoSesion, setCargandoSesion] = useState(true);
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const supabase = createClient();
 
-  const [form, setForm] = useState({
-    username: "",
-    nombre_completo: "",
-    avatar_url: "",
-  });
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+      setCargandoSesion(false);
+    });
 
-  const [redes, setRedes] = useState<Record<string, string>>({});
-  const [redSeleccionada, setRedSeleccionada] = useState<string>("");
-  const [valorRed, setValorRed] = useState("");
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
 
-  const agregarRed = () => {
-    if (redSeleccionada && valorRed.trim()) {
-      setRedes((prev) => ({ ...prev, [redSeleccionada]: valorRed.trim() }));
-      setRedSeleccionada("");
-      setValorRed("");
-    }
+    return () => subscription.unsubscribe();
+  }, [supabase]);
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    setUser(null);
+    setMenuAbierto(false);
+    router.push("/");
   };
 
-  const eliminarRed = (nombre: string) => {
-    const nuevas = { ...redes };
-    delete nuevas[nombre];
-    setRedes(nuevas);
-  };
-
-  const handleSubmit = async () => {
-    if (!form.username || !form.nombre_completo) return;
-    setCargando(true);
-    await new Promise((r) => setTimeout(r, 1000));
-    sessionStorage.setItem(
-      "puente-perfil-temporal",
-      JSON.stringify({
-        ...form,
-        redes_sociales: redes,
-        configuracion_perfil: {
-          tema: "system",
-          privacidad_redes: Object.fromEntries(
-            Object.keys(redes).map((r) => [r, true])
-          ),
-        },
-      })
-    );
-    setCargando(false);
-    router.push(`/${form.username}`);
-  };
-
-  if (paso === "bienvenida") {
     return (
       <div className="relative min-h-screen w-full overflow-hidden bg-[#09090b] font-sans text-zinc-100 flex flex-col justify-between p-6 md:p-12">
         {/* 🌌 FONDO DINÁMICO MD3 */}
@@ -86,13 +40,80 @@ export default function Home() {
         <div className="absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full bg-sky-600/10 blur-[120px] pointer-events-none animate-pulse duration-[4000ms]" />
         <div className="absolute top-[40%] left-[60%] w-[30vw] h-[30vw] rounded-full bg-pink-500/5 blur-[100px] pointer-events-none animate-pulse duration-[5000ms]" />
 
-        {/* 🔝 HEADER */}
+                {/* 🔝 HEADER */}
         <header className="relative z-10 flex w-full justify-between items-center max-w-6xl mx-auto">
           <div className="flex items-center gap-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-800/50 px-4 py-2 rounded-full shadow-sm">
             <div className="w-3 h-3 rounded-full bg-purple-500 animate-ping" />
             <span className="text-xs font-semibold tracking-wide text-zinc-300">Puente Digital</span>
           </div>
-          <ThemeToggle />
+          
+          <div className="flex items-center gap-3">
+            {/* Menú de usuario si está autenticado */}
+            {cargandoSesion ? (
+              <div className="w-9 h-9 rounded-full bg-zinc-800 animate-pulse" />
+            ) : user ? (
+              <div className="relative">
+                <button
+                  onClick={() => setMenuAbierto(!menuAbierto)}
+                  className="flex items-center gap-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-800/50 px-3 py-1.5 rounded-full hover:bg-zinc-800/50 transition-all cursor-pointer"
+                >
+                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-xs font-bold">
+                    {(user.user_metadata?.nombre_completo || user.email || "U").charAt(0).toUpperCase()}
+                  </div>
+                  <span className="text-xs font-medium text-zinc-300 hidden sm:block max-w-[100px] truncate">
+                    {user.user_metadata?.username || user.email?.split("@")[0] || "Usuario"}
+                  </span>
+                  <svg className={`w-3 h-3 text-zinc-500 transition-transform ${menuAbierto ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </button>
+
+                {/* Dropdown */}
+                {menuAbierto && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setMenuAbierto(false)} />
+                    <div className="absolute right-0 mt-2 w-56 z-50 rounded-2xl bg-zinc-900 border border-zinc-800 shadow-xl shadow-black/20 overflow-hidden">
+                      <div className="px-4 py-3 border-b border-zinc-800">
+                        <p className="text-sm font-medium text-zinc-200 truncate">
+                          {user.user_metadata?.nombre_completo || "Usuario"}
+                        </p>
+                        <p className="text-xs text-zinc-500 truncate">@{user.user_metadata?.username || user.email?.split("@")[0]}</p>
+                      </div>
+                      <div className="p-1">
+                        <button
+                          onClick={() => { router.push(`/${user.user_metadata?.username}`); setMenuAbierto(false); }}
+                          className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-zinc-300 hover:bg-zinc-800 rounded-xl transition-colors cursor-pointer"
+                        >
+                          👤 Mi perfil
+                        </button>
+                        <button
+                          onClick={() => { router.push("/configuracion"); setMenuAbierto(false); }}
+                          className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-zinc-300 hover:bg-zinc-800 rounded-xl transition-colors cursor-pointer"
+                        >
+                          ⚙️ Configuración
+                        </button>
+                        <hr className="my-1 border-zinc-800" />
+                        <button
+                          onClick={handleSignOut}
+                          className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-red-400 hover:bg-red-500/10 rounded-xl transition-colors cursor-pointer"
+                        >
+                          🚪 Cerrar sesión
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <button
+                onClick={() => router.push("/login")}
+                className="flex items-center gap-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-800/50 px-4 py-2 rounded-full hover:bg-zinc-800/50 transition-all text-xs font-medium text-zinc-300 cursor-pointer"
+              >
+                🔑 Iniciar sesión
+              </button>
+            )}
+            <ThemeToggle />
+          </div>
         </header>
 
         {/* 🎭 HERO SECTION */}
@@ -113,21 +134,21 @@ export default function Home() {
 
           {/* ⚡ BOTONES DE ACCIÓN */}
           <div className="flex flex-col sm:flex-row items-center gap-4 w-full justify-center">
-            <button
-              onClick={() => setPaso("formulario")}
+                        <button
+              onClick={() => router.push("/onboarding")}
               className="group relative w-full sm:w-auto px-8 py-4 bg-purple-600 hover:bg-purple-500 text-white font-semibold rounded-full transition-all duration-500 ease-[0.34,1.56,0.64,1] hover:scale-105 hover:shadow-[0_0_30px_rgba(147,51,234,0.3)] flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Crear mi perfil</span>
               <span className="transition-transform duration-300 group-hover:translate-x-1">→</span>
             </button>
-            <div className="relative w-full sm:w-auto max-w-xs">
+                        <div className="relative w-full sm:w-auto max-w-xs">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-sm">@</span>
               <input
                 type="text"
                 placeholder="tu_usuario"
                 readOnly
                 className="w-full pl-8 pr-4 py-4 bg-zinc-900/80 border border-zinc-800 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 rounded-full text-sm font-medium outline-none transition-all text-zinc-200 cursor-pointer"
-                onClick={() => setPaso("formulario")}
+                onClick={() => router.push("/onboarding")}
               />
             </div>
           </div>
@@ -210,179 +231,7 @@ export default function Home() {
         {/* 🗺️ FOOTER */}
         <footer className="relative z-10 w-full text-center text-xs text-zinc-600 mt-12 max-w-6xl mx-auto pt-6 border-t border-zinc-900">
           Puente Digital &copy; {new Date().getFullYear()} &mdash; Plataforma abierta de software libre. Desarrollada con Next.js y FastAPI.
-        </footer>
+                </footer>
       </div>
-    );
-  }
-
-  return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-[#09090b] font-sans text-zinc-100 flex flex-col p-6 md:p-12">
-      {/* Fondo */}
-      <div className="absolute top-[-10%] right-[-10%] w-[40vw] h-[40vw] rounded-full bg-purple-600/10 blur-[120px] pointer-events-none animate-pulse duration-[5000ms]" />
-      <div className="absolute bottom-[-10%] left-[-10%] w-[40vw] h-[40vw] rounded-full bg-sky-600/10 blur-[120px] pointer-events-none animate-pulse duration-[7000ms]" />
-
-      <header className="relative z-10 flex justify-between items-center max-w-6xl mx-auto w-full mb-8">
-        <button
-          onClick={() => setPaso("bienvenida")}
-          className="group inline-flex items-center gap-1.5 text-sm text-zinc-500 hover:text-zinc-200 transition-colors cursor-pointer"
-        >
-          <svg className="w-4 h-4 group-hover:-translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-          </svg>
-          Volver
-        </button>
-        <ThemeToggle />
-      </header>
-
-      <main className="relative z-10 flex-1 flex flex-col items-center px-4 py-8">
-        <div className="max-w-2xl w-full space-y-8">
-          <div className="text-center space-y-2">
-            <h1 className="text-3xl sm:text-4xl font-black tracking-tighter bg-gradient-to-b from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent">
-              Crea tu{" "}
-              <span className="bg-gradient-to-r from-purple-400 via-pink-500 to-sky-400 bg-clip-text text-transparent">
-                perfil digital
-              </span>
-            </h1>
-            <p className="text-sm text-zinc-500">Completa tus datos y elige qué redes compartir</p>
-          </div>
-
-          {/* Datos personales */}
-          <div className="group rounded-[32px] bg-zinc-900/40 border border-zinc-800/80 p-7 sm:p-9 transition-all duration-500 ease-[0.34,1.56,0.64,1] hover:bg-zinc-900/60 hover:border-purple-500/30 hover:shadow-[0_0_40px_-12px_rgba(147,51,234,0.15)]">
-            <div className="mb-6">
-              <h3 className="text-lg font-bold tracking-tight text-zinc-100 flex items-center gap-2">
-                <span className="w-8 h-8 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-sm">👤</span>
-                Datos personales
-              </h3>
-            </div>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-zinc-300 mb-1.5">Nombre de usuario</label>
-                <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-sm">@</span>
-                  <input
-                    type="text"
-                    placeholder="tu_usuario"
-                    value={form.username}
-                    onChange={(e) =>
-                      setForm((f) => ({
-                        ...f,
-                        username: e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""),
-                      }))
-                    }
-                    className="w-full pl-8 pr-4 py-3 bg-zinc-900/80 border border-zinc-800 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 rounded-full text-sm font-medium outline-none transition-all text-zinc-200 placeholder-zinc-500"
-                  />
-                </div>
-                {form.username && (
-                  <p className="text-xs text-zinc-500 mt-1.5">
-                    Tu perfil será visible en:{" "}
-                    <span className="text-purple-400 font-mono">/{form.username}</span>
-                  </p>
-                )}
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-zinc-300 mb-1.5">Nombre completo</label>
-                <input
-                  type="text"
-                  placeholder="Tu nombre"
-                  value={form.nombre_completo}
-                  onChange={(e) => setForm((f) => ({ ...f, nombre_completo: e.target.value }))}
-                  className="w-full px-4 py-3 bg-zinc-900/80 border border-zinc-800 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 rounded-full text-sm font-medium outline-none transition-all text-zinc-200 placeholder-zinc-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-zinc-300 mb-1.5">
-                  URL de avatar <span className="text-zinc-600 font-normal">(opcional)</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder="https://ejemplo.com/avatar.jpg"
-                  value={form.avatar_url}
-                  onChange={(e) => setForm((f) => ({ ...f, avatar_url: e.target.value }))}
-                  className="w-full px-4 py-3 bg-zinc-900/80 border border-zinc-800 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 rounded-full text-sm font-medium outline-none transition-all text-zinc-200 placeholder-zinc-500"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Redes sociales */}
-          <div className="group rounded-[32px] bg-zinc-900/40 border border-zinc-800/80 p-7 sm:p-9 transition-all duration-500 ease-[0.34,1.56,0.64,1] hover:bg-zinc-900/60 hover:border-purple-500/30 hover:shadow-[0_0_40px_-12px_rgba(147,51,234,0.15)]">
-            <div className="mb-6">
-              <h3 className="text-lg font-bold tracking-tight text-zinc-100 flex items-center gap-2">
-                <span className="w-8 h-8 rounded-xl bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sm">🔗</span>
-                Redes sociales
-              </h3>
-            </div>
-            <div className="space-y-4">
-              <div className="flex flex-wrap gap-2">
-                {redesDisponibles.map((red) => (
-                  <button
-                    key={red.nombre}
-                    onClick={() => setRedSeleccionada(red.nombre)}
-                    className={`px-4 py-2 rounded-full text-xs font-medium transition-all duration-300 ease-[0.34,1.56,0.64,1] cursor-pointer ${
-                      redSeleccionada === red.nombre
-                        ? "bg-purple-600 text-white shadow-md shadow-purple-600/20"
-                        : redes[red.nombre]
-                        ? "bg-emerald-500/10 text-emerald-300 border border-emerald-500/20"
-                        : "bg-zinc-800/50 text-zinc-400 border border-zinc-700/30 hover:bg-zinc-700/50 hover:text-zinc-200"
-                    }`}
-                  >
-                    {red.icono} {red.nombre}
-                  </button>
-                ))}
-              </div>
-
-              {redSeleccionada && !redes[redSeleccionada] && (
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    placeholder={redesDisponibles.find((r) => r.nombre === redSeleccionada)?.placeholder || "Valor"}
-                    value={valorRed}
-                    onChange={(e) => setValorRed(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && agregarRed()}
-                    className="flex-1 px-4 py-3 bg-zinc-900/80 border border-zinc-800 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 rounded-full text-sm font-medium outline-none transition-all text-zinc-200 placeholder-zinc-500"
-                  />
-                  <button
-                    onClick={agregarRed}
-                    className="px-6 py-3 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-medium text-sm shadow-md shadow-purple-600/20 transition-all duration-300 ease-[0.34,1.56,0.64,1] active:scale-95 cursor-pointer"
-                  >
-                    Agregar
-                  </button>
-                </div>
-              )}
-
-              {Object.keys(redes).length > 0 && (
-                <div className="space-y-2 pt-2">
-                  <p className="text-xs text-zinc-500 font-medium">Tus redes agregadas:</p>
-                  {Object.entries(redes).map(([nombre, valor]) => (
-                    <div key={nombre} className="flex items-center justify-between px-4 py-3 rounded-full bg-zinc-800/30 border border-zinc-800/40">
-                      <div className="flex items-center gap-2">
-                        <span>{redesDisponibles.find((r) => r.nombre === nombre)?.icono || "🔗"}</span>
-                        <span className="text-sm font-medium text-zinc-300 capitalize">{nombre}:</span>
-                        <span className="text-sm text-zinc-500">{valor}</span>
-                      </div>
-                      <button onClick={() => eliminarRed(nombre)} className="text-red-400/60 hover:text-red-400 text-sm cursor-pointer transition-colors">
-                        ✕
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Botón submit */}
-          <button
-            className="w-full relative group overflow-hidden rounded-full bg-purple-600 hover:bg-purple-500 text-white font-semibold py-4 shadow-[0_0_30px_-6px_rgba(147,51,234,0.5)] hover:shadow-[0_0_50px_-4px_rgba(147,51,234,0.8)] transition-all duration-500 ease-[0.34,1.56,0.64,1] active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-            disabled={!form.username || !form.nombre_completo || cargando}
-            onClick={handleSubmit}
-          >
-            <span className="absolute inset-0 -z-10 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-200%] group-hover:translate-x-[200%] transition-transform duration-1000 ease-in-out" />
-            <span className="relative z-10 flex items-center justify-center gap-2">
-              {cargando ? "Creando perfil..." : "✨ Crear mi perfil digital"}
-            </span>
-          </button>
-        </div>
-      </main>
-    </div>
   );
 }
