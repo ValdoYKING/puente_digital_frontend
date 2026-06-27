@@ -1,7 +1,12 @@
-import type { UsuarioPerfil, TipSocial, InteraccionQR } from "@/types";
+import type { UsuarioPerfil, TipSocial, InteraccionQR, UsuarioUpdate } from "@/types";
+import { createClient } from "@/lib/supabase/client";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
+
+// Creamos una instancia del cliente de Supabase que usaremos en este servicio
+const supabase = createClient();
+
 
 async function fetchApi<T>(
   endpoint: string,
@@ -45,6 +50,31 @@ export const usuarioService = {
     tokenId: string
   ): Promise<{ success: boolean; usuario_id: string } | null> => {
     return fetchApi(`/interacciones/escanear/${tokenId}`);
+  },
+
+    // Actualizar el perfil del usuario autenticado
+  actualizarPerfil: async (
+    perfilData: UsuarioUpdate
+  ): Promise<UsuarioPerfil | null> => {
+    // 1. Obtenemos la sesión actual del usuario desde Supabase.
+    //    Esto nos dará el token de acceso (JWT) necesario para autenticar la petición.
+    const { data: { session } } = await supabase.auth.getSession();
+
+    if (!session) {
+      console.error("Error: No hay sesión de usuario activa.");
+      // Aquí podrías redirigir al login o mostrar un error.
+      return null;
+    }
+
+    // 2. Realizamos la llamada a nuestra API, incluyendo el token en la cabecera.
+    return fetchApi<UsuarioPerfil>("/usuarios/mi-perfil", {
+      method: "PUT",
+      headers: {
+        // El backend usará este token para verificar quién es el usuario.
+        Authorization: `Bearer ${session.access_token}`,
+      },
+      body: JSON.stringify(perfilData),
+    });
   },
 
   // Obtener tips activos
