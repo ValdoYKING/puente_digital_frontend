@@ -30,3 +30,14 @@ export interface InteraccionQR {
 }
 
 export type Tema = "system" | "light" | "dark";
+
+export interface UsuarioUpdate {
+  username?: string;
+  nombre_completo?: string;
+  avatar_url?: string | null;
+  redes_sociales?: Record<string, string>;
+  configuracion_perfil?: {
+    tema?: string;
+    privacidad_redes?: Record<string, boolean>;
+  };
+}
