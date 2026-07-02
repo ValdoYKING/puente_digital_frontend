@@ -34,14 +34,14 @@ export default function Home() {
   };
 
     return (
-      <div className="relative min-h-screen w-full overflow-hidden bg-[#09090b] font-sans text-zinc-100 flex flex-col justify-between p-6 md:p-12">
+      <div className="relative min-h-screen w-full bg-[#09090b] font-sans text-zinc-100 flex flex-col justify-between p-6 md:p-12">
         {/* 🌌 FONDO DINÁMICO MD3 */}
         <div className="absolute top-[-10%] left-[-10%] w-[50vw] h-[50vw] rounded-full bg-purple-600/10 blur-[120px] pointer-events-none animate-pulse duration-[6000ms]" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[50vw] h-[50vw] rounded-full bg-sky-600/10 blur-[120px] pointer-events-none animate-pulse duration-[4000ms]" />
         <div className="absolute top-[40%] left-[60%] w-[30vw] h-[30vw] rounded-full bg-pink-500/5 blur-[100px] pointer-events-none animate-pulse duration-[5000ms]" />
 
-                {/* 🔝 HEADER */}
-        <header className="relative z-10 flex w-full justify-between items-center max-w-6xl mx-auto">
+                                {/* 🔝 HEADER */}
+        <header className="relative z-30 flex w-full justify-between items-center max-w-6xl mx-auto">
           <div className="flex items-center gap-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-800/50 px-4 py-2 rounded-full shadow-sm">
             <div className="w-3 h-3 rounded-full bg-purple-500 animate-ping" />
             <span className="text-xs font-semibold tracking-wide text-zinc-300">Puente Digital</span>
@@ -52,10 +52,12 @@ export default function Home() {
             {cargandoSesion ? (
               <div className="w-9 h-9 rounded-full bg-zinc-800 animate-pulse" />
             ) : user ? (
-              <div className="relative">
+              <div className="relative inline-flex">
                 <button
                   onClick={() => setMenuAbierto(!menuAbierto)}
                   className="flex items-center gap-2 bg-zinc-900/60 backdrop-blur-md border border-zinc-800/50 px-3 py-1.5 rounded-full hover:bg-zinc-800/50 transition-all cursor-pointer"
+                  aria-expanded={menuAbierto}
+                  aria-haspopup="menu"
                 >
                   <div className="w-7 h-7 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-xs font-bold">
                     {(user.user_metadata?.nombre_completo || user.email || "U").charAt(0).toUpperCase()}
@@ -68,37 +70,67 @@ export default function Home() {
                   </svg>
                 </button>
 
-                {/* Dropdown */}
+                {/* Dropdown - menú de usuario mejorado */}
                 {menuAbierto && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setMenuAbierto(false)} />
-                    <div className="absolute right-0 mt-2 w-56 z-50 rounded-2xl bg-zinc-900 border border-zinc-800 shadow-xl shadow-black/20 overflow-hidden">
-                      <div className="px-4 py-3 border-b border-zinc-800">
-                        <p className="text-sm font-medium text-zinc-200 truncate">
-                          {user.user_metadata?.nombre_completo || "Usuario"}
-                        </p>
-                        <p className="text-xs text-zinc-500 truncate">@{user.user_metadata?.username || user.email?.split("@")[0]}</p>
+                    <div
+                      className="absolute right-0 top-full mt-2 z-50 w-64 rounded-2xl bg-zinc-950 border border-zinc-700/70 shadow-2xl shadow-black/40"
+                      role="menu"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {/* Header con branding "Construye tu puente digital" */}
+                      <div className="px-4 pt-3 pb-2 border-b border-zinc-800 bg-zinc-900">
+                        <div className="flex items-center gap-2 mb-2">
+                          <div className="w-2 h-2 rounded-full bg-purple-500" />
+                          <span className="text-[10px] font-semibold tracking-widest uppercase text-purple-400/70">
+                            Puente Digital
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-sm font-bold shadow-lg shadow-purple-500/20 shrink-0">
+                            {(user.user_metadata?.nombre_completo || user.email || "U").charAt(0).toUpperCase()}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-zinc-100 truncate leading-tight">
+                              {user.user_metadata?.nombre_completo || "Usuario"}
+                            </p>
+                            <p className="text-xs text-zinc-500 truncate flex items-center gap-1">
+                              <span className="text-zinc-600">@</span>
+                              {user.user_metadata?.username || user.email?.split("@")[0]}
+                            </p>
+                          </div>
+                        </div>
                       </div>
-                      <div className="p-1">
+                      <div className="p-1.5 bg-zinc-950">
                         <button
                           onClick={() => { router.push(`/${user.user_metadata?.username}`); setMenuAbierto(false); }}
-                          className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-zinc-300 hover:bg-zinc-800 rounded-xl transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-3 px-3 py-3 text-sm text-zinc-300 hover:bg-zinc-800 rounded-xl transition-colors cursor-pointer group"
                         >
-                          👤 Mi perfil
+                          <span className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center text-base group-hover:bg-purple-500/15 group-hover:text-purple-400 transition-all">👤</span>
+                          <span className="font-medium">Mi perfil</span>
                         </button>
                         <button
                           onClick={() => { router.push("/configuracion"); setMenuAbierto(false); }}
-                          className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-zinc-300 hover:bg-zinc-800 rounded-xl transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-3 px-3 py-3 text-sm text-zinc-300 hover:bg-zinc-800 rounded-xl transition-colors cursor-pointer group"
                         >
-                          ⚙️ Configuración
+                          <span className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center text-base group-hover:bg-purple-500/15 group-hover:text-purple-400 transition-all">⚙️</span>
+                          <span className="font-medium">Configuración</span>
                         </button>
                         <hr className="my-1 border-zinc-800" />
                         <button
                           onClick={handleSignOut}
-                          className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-red-400 hover:bg-red-500/10 rounded-xl transition-colors cursor-pointer"
+                          className="w-full flex items-center gap-3 px-3 py-3 text-sm text-red-400 hover:bg-red-500/10 rounded-xl transition-colors cursor-pointer group"
                         >
-                          🚪 Cerrar sesión
+                          <span className="w-8 h-8 rounded-lg bg-red-500/5 flex items-center justify-center text-base group-hover:bg-red-500/15 transition-all">🚪</span>
+                          <span className="font-medium">Cerrar sesión</span>
                         </button>
+                      </div>
+                      {/* Footer con eslogan */}
+                      <div className="px-4 py-2 bg-zinc-900 border-t border-zinc-800">
+                        <p className="text-[10px] text-zinc-500 text-center italic tracking-wide">
+                          ✦ Construye tu puente digital ✦
+                        </p>
                       </div>
                     </div>
                   </>

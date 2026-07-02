@@ -1,7 +1,7 @@
 // app/onboarding/page.tsx
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { Suspense, useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { StepIndicator } from "@/components/onboarding/StepIndicator";
@@ -22,7 +22,7 @@ const PASOS = [
   { id: 5 as OnboardingStep, label: "Listo", icono: "🎉" },
 ];
 
-export default function OnboardingPage() {
+function OnboardingForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [pasoActual, setPasoActual] = useState<OnboardingStep>(1);
@@ -186,5 +186,13 @@ export default function OnboardingPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function OnboardingPage() {
+  return (
+    <Suspense fallback={null}>
+      <OnboardingForm />
+    </Suspense>
   );
 }
