@@ -2,7 +2,7 @@
 
 import { ButtonHTMLAttributes, forwardRef } from "react";
 
-type Variant = "primary" | "secondary" | "outline" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "outline" | "ghost" | "danger" | "gradient";
 type Size = "sm" | "md" | "lg";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -20,8 +20,10 @@ const variantStyles: Record<Variant, string> = {
     "border border-zinc-300 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800",
   ghost:
     "hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300",
-  danger:
+    danger:
     "bg-red-600 text-white hover:bg-red-500 active:bg-red-700",
+  gradient:
+    "bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white hover:from-violet-500 hover:to-fuchsia-500 active:from-violet-700 active:to-fuchsia-700 shadow-md shadow-violet-600/30",
 };
 
 const sizeStyles: Record<Size, string> = {
