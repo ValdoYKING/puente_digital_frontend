@@ -9,29 +9,37 @@ const temas: { value: Tema; label: string; icon: string }[] = [
   { value: "dark", label: "Oscuro", icon: "🌙" },
 ];
 
-export function ThemeToggle() {
+interface ThemeToggleProps {
+  floating?: boolean;
+}
+
+export function ThemeToggle({ floating = false }: ThemeToggleProps) {
   const { tema, setTema } = useTheme();
 
+  const cycleTheme = () => {
+    const currentIndex = temas.findIndex((t) => t.value === tema);
+    const nextIndex = (currentIndex + 1) % temas.length;
+    setTema(temas[nextIndex].value);
+  };
+
+  const activeTheme = temas.find((t) => t.value === tema) || temas[0];
+
   return (
-    <div className="flex items-center gap-1 bg-zinc-100 dark:bg-zinc-800 rounded-xl p-1">
-      {temas.map((t) => (
-        <button
-          key={t.value}
-          onClick={() => setTema(t.value)}
-          className={`
-            px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 cursor-pointer
-            ${
-              tema === t.value
-                ? "bg-white dark:bg-zinc-700 shadow-sm text-violet-600 dark:text-violet-400"
-                : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
-            }
-          `}
-          title={t.label}
-        >
-          <span className="mr-1">{t.icon}</span>
-          <span className="hidden sm:inline">{t.label}</span>
-        </button>
-      ))}
-    </div>
+    <button
+      onClick={cycleTheme}
+      className={`
+        flex items-center justify-center rounded-full transition-all duration-500 select-none cursor-pointer group active:scale-90
+        ${
+          floating
+            ? "w-12 h-12 bg-zinc-950/80 hover:bg-zinc-900/90 border border-zinc-800 hover:border-cyan-500/50 text-lg shadow-2xl shadow-cyan-500/10 hover:scale-110"
+            : "w-10 h-10 bg-zinc-900/50 hover:bg-zinc-800/80 border border-zinc-850 hover:border-zinc-700/80 text-md shadow-sm"
+        }
+      `}
+      title={`Tema actual: ${activeTheme.label}. Clic para cambiar.`}
+    >
+      <span className="transform transition-transform duration-500 group-hover:rotate-12 text-zinc-300 group-hover:text-cyan-400">
+        {activeTheme.icon}
+      </span>
+    </button>
   );
 }
